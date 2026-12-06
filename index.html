@@ -45,6 +45,15 @@
     <symbol id="i-arrow" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M12.5 5.5 19 12l-6.5 6.5"/>
     </symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 8h12l-1 12H7L6 8Z"/>
+        <path d="M9.2 8V6.6a2.8 2.8 0 0 1 5.6 0V8"/>
+      </g>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
     <symbol id="i-pot" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <rect x="4" y="9" width="16" height="10.5" rx="3.2"/>
@@ -82,6 +91,11 @@
         <span class="brand__name">Fahzi’s</span>
         <span class="brand__sub">Natural Spices</span>
       </a>
+
+      <button class="cart-open" id="cart-open" type="button" aria-haspopup="dialog" aria-controls="cart" aria-label="Your order (empty)">
+        <svg class="icon" aria-hidden="true"><use href="#i-bag"></use></svg>
+        <span class="cart-open__count" id="cart-count" hidden>0</span>
+      </button>
 
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
         <span class="nav-toggle__bars" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -161,7 +175,7 @@
           <p class="notice">Our products are listed on WhatsApp. Message us on <a href="tel:+233535883926">+233 535 883 926</a> and we’ll send you the full range.</p>
         </noscript>
 
-        <p class="products__note reveal">Prices are per jar. Message us on WhatsApp to order and we’ll confirm what’s in stock.</p>
+        <p class="products__note reveal">Prices are per jar. Add what you want, then send the list to us on WhatsApp — we’ll confirm what’s in stock.</p>
       </div>
     </section>
 
@@ -348,6 +362,30 @@
      target="_blank" rel="noopener" aria-label="Order on WhatsApp (opens in a new tab)">
     <svg class="icon" aria-hidden="true"><use href="#i-wa"></use></svg>
   </a>
+
+  <!-- ================= ORDER LIST ================= -->
+  <dialog class="cart" id="cart" aria-labelledby="cart-title">
+    <div class="cart__head">
+      <h2 class="cart__title" id="cart-title">Your order</h2>
+      <button class="cart__close" id="cart-close" type="button" aria-label="Close your order">
+        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+
+    <div class="cart__body">
+      <ul class="cart__lines" id="cart-lines"></ul>
+      <p class="cart__empty" id="cart-empty">Nothing in your order yet. <a href="#products">Browse the range</a>.</p>
+    </div>
+
+    <div class="cart__foot" id="cart-foot" hidden>
+      <p class="cart__total"><span>Total</span> <span id="cart-total"></span></p>
+      <a class="btn btn--primary btn--lg cart__send" id="cart-send" href="#products">
+        <svg class="icon" aria-hidden="true"><use href="#i-wa"></use></svg>
+        Send order on WhatsApp
+      </a>
+      <p class="cart__note">Pick up in Spintex, Accra — or ask us about getting it to you.</p>
+    </div>
+  </dialog>
 
   <script src="data/products.js" defer></script>
   <script src="js/main.js" defer></script>

@@ -107,11 +107,9 @@
         : jarSVG(product);
 
       return [
-        '<a class="p-card' + (product.featured ? " p-card--featured" : "") + ' reveal"',
-        ' style="--d:' + Math.min(index, 8) * 45 + 'ms"',
-        ' href="' + waLink(orderMessage(product)) + '"',
-        ' target="_blank" rel="noopener"',
-        ' aria-label="Order ' + name + ' on WhatsApp (opens in a new tab)">',
+        '<article class="p-card' + (product.featured ? " p-card--featured" : "") + ' reveal"',
+        ' data-slug="' + escapeHtml(product.slug) + '"',
+        ' style="--d:' + Math.min(index, 8) * 45 + 'ms">',
         '<div class="p-media" data-tone="' + escapeHtml(product.tone || "gold") + '">' + media + "</div>",
         '<div class="p-body">',
         product.badge ? '<p class="p-badge">' + escapeHtml(product.badge) + "</p>" : "",
@@ -123,12 +121,24 @@
             "</p>"
           : "",
         '<p class="p-desc">' + escapeHtml(product.description) + "</p>",
-        '<p class="p-foot">',
-        '<span class="p-cta">Order on WhatsApp</span>',
-        '<svg class="icon p-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>',
-        "</p>",
+        '<div class="p-actions">',
+        '<button class="p-add" type="button" data-add="' + escapeHtml(product.slug) + '"',
+        ' aria-label="Add ' + name + ' to your order">Add to order</button>',
+        '<div class="qty" data-qty="' + escapeHtml(product.slug) + '" hidden>',
+        '<button class="qty__btn" type="button" data-step="-1" data-slug="' + escapeHtml(product.slug) + '"',
+        ' aria-label="One less ' + name + '">\u2212</button>',
+        '<span class="qty__count">1</span>',
+        '<button class="qty__btn" type="button" data-step="1" data-slug="' + escapeHtml(product.slug) + '"',
+        ' aria-label="One more ' + name + '">+</button>',
         "</div>",
+        '<a class="p-wa" href="' + waLink(orderMessage(product)) + '" target="_blank" rel="noopener"',
+        ' aria-label="Order ' + name + ' on WhatsApp (opens in a new tab)">',
+        "WhatsApp",
+        '<svg class="icon p-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>',
         "</a>",
+        "</div>",
+        "</div>",
+        "</article>",
       ].join("");
     }).join("");
 
@@ -147,6 +157,251 @@
     ].join("");
 
     grid.innerHTML += ask;
+  }
+
+  /* --------------------------------------------------------------------------
+     Order list
+     Quantities are kept in localStorage so a shopper can come back to the tab,
+     and the whole list is sent to the shop as one WhatsApp message.
+     -------------------------------------------------------------------------- */
+  var CART_KEY = "fahzi-order-list";
+  var cart = {};
+
+  function productBySlug(slug) {
+    for (var i = 0; i < PRODUCTS.length; i++) {
+      if (PRODUCTS[i].slug === slug) return PRODUCTS[i];
+    }
+    return null;
+  }
+
+  function priceOf(product) {
+    if (!product || !product.price) return null;
+    var value = parseFloat(String(product.price).replace(/[^0-9.]/g, ""));
+    return isNaN(value) ? null : value;
+  }
+
+  function money(value) {
+    return "GH\u20b5 " + value.toFixed(2);
+  }
+
+  function cartSlugs() {
+    return Object.keys(cart);
+  }
+
+  function cartCount() {
+    return cartSlugs().reduce(function (sum, slug) { return sum + cart[slug]; }, 0);
+  }
+
+  /* No total at all while one item is still priced on the day, rather than an
+     amount the shop would have to correct. */
+  function cartTotal() {
+    var slugs = cartSlugs();
+    if (!slugs.length) return null;
+    var total = 0;
+    for (var i = 0; i < slugs.length; i++) {
+      var price = priceOf(productBySlug(slugs[i]));
+      if (price === null) return null;
+      total += price * cart[slugs[i]];
+    }
+    return total;
+  }
+
+  function loadCart() {
+    try {
+      var saved = JSON.parse(window.localStorage.getItem(CART_KEY) || "{}");
+      Object.keys(saved).forEach(function (slug) {
+        var qty = parseInt(saved[slug], 10);
+        if (productBySlug(slug) && qty > 0) cart[slug] = Math.min(qty, 99);
+      });
+    } catch (error) {
+      /* private mode or storage turned off: the list just will not persist */
+    }
+  }
+
+  function saveCart() {
+    try {
+      window.localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch (error) {
+      /* nothing to do */
+    }
+  }
+
+  function setQuantity(slug, qty) {
+    qty = Math.max(0, Math.min(99, qty));
+    if (qty) cart[slug] = qty;
+    else delete cart[slug];
+    saveCart();
+    syncCards();
+    renderCart();
+  }
+
+  /* Card footer: "Add to order" until there is one, then a stepper. */
+  function syncCards() {
+    var cards = document.querySelectorAll("#product-grid [data-slug]");
+    Array.prototype.forEach.call(cards, function (card) {
+      var slug = card.getAttribute("data-slug");
+      var qty = cart[slug] || 0;
+      var add = card.querySelector("[data-add]");
+      var stepper = card.querySelector("[data-qty]");
+      var count = card.querySelector(".qty__count");
+      if (add) add.hidden = qty > 0;
+      if (stepper) stepper.hidden = qty === 0;
+      if (count && qty) count.textContent = String(qty);
+    });
+  }
+
+  function orderListMessage() {
+    var lines = cartSlugs().map(function (slug) {
+      var product = productBySlug(slug);
+      var qty = cart[slug];
+      var price = priceOf(product);
+      var line = "\u2022 " + qty + " \u00d7 " + product.name +
+        (product.size ? " (" + product.size + ")" : "");
+      return price === null ? line : line + " \u2014 " + money(price * qty);
+    });
+    var total = cartTotal();
+    var message = "Hello Fahzi\u2019s Natural Spices! I\u2019d like to order:\n\n" + lines.join("\n");
+    message += total === null
+      ? "\n\nSome of these are priced on the day."
+      : "\n\nTotal: " + money(total);
+    return message + "\n\nPlease confirm what\u2019s in stock.";
+  }
+
+  function renderCart() {
+    var lines = document.getElementById("cart-lines");
+    if (!lines) return;
+
+    var empty = document.getElementById("cart-empty");
+    var foot = document.getElementById("cart-foot");
+    var badge = document.getElementById("cart-count");
+    var openButton = document.getElementById("cart-open");
+    var send = document.getElementById("cart-send");
+    var totalEl = document.getElementById("cart-total");
+    var count = cartCount();
+
+    if (badge) {
+      badge.textContent = String(count);
+      badge.hidden = count === 0;
+    }
+    if (openButton) {
+      openButton.setAttribute("aria-label", count
+        ? "Your order, " + count + (count === 1 ? " item" : " items")
+        : "Your order (empty)");
+    }
+
+    lines.innerHTML = cartSlugs().map(function (slug) {
+      var product = productBySlug(slug);
+      var price = priceOf(product);
+      var name = escapeHtml(product.name);
+      var thumb = product.image
+        ? '<img src="' + escapeHtml(product.image) + '" alt="" width="120" height="120" loading="lazy" decoding="async">'
+        : jarSVG(product);
+
+      return [
+        '<li class="cart-line">',
+        '<div class="p-media cart-line__media" data-tone="' + escapeHtml(product.tone || "gold") + '">' + thumb + "</div>",
+        '<div class="cart-line__info">',
+        '<p class="cart-line__name">' + name + "</p>",
+        '<p class="cart-line__meta">' + escapeHtml(product.size || "") +
+          (product.size ? " \u00b7 " : "") +
+          (price === null ? "Priced on the day" : money(price) + " each") + "</p>",
+        '<button class="cart-line__remove" type="button" data-remove="' + escapeHtml(slug) + '">Remove</button>',
+        "</div>",
+        '<div class="qty qty--sm">',
+        '<button class="qty__btn" type="button" data-step="-1" data-slug="' + escapeHtml(slug) + '"',
+        ' aria-label="One less ' + name + '">\u2212</button>',
+        '<span class="qty__count">' + cart[slug] + "</span>",
+        '<button class="qty__btn" type="button" data-step="1" data-slug="' + escapeHtml(slug) + '"',
+        ' aria-label="One more ' + name + '">+</button>',
+        "</div>",
+        "</li>",
+      ].join("");
+    }).join("");
+
+    if (empty) empty.hidden = count > 0;
+    if (foot) foot.hidden = count === 0;
+
+    var total = cartTotal();
+    if (totalEl) totalEl.textContent = total === null ? "Some items priced on the day" : money(total);
+    if (send) send.href = waLink(orderListMessage());
+  }
+
+  function openCart() {
+    var dialog = document.getElementById("cart");
+    if (!dialog) return;
+    if (typeof dialog.showModal === "function") {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute("open", "");
+    }
+    document.body.classList.add("cart-is-open");
+    var close = document.getElementById("cart-close");
+    if (close) close.focus();
+  }
+
+  function closeCart() {
+    var dialog = document.getElementById("cart");
+    if (!dialog) return;
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    else dialog.removeAttribute("open");
+    document.body.classList.remove("cart-is-open");
+  }
+
+  function initCart() {
+    loadCart();
+
+    var dialog = document.getElementById("cart");
+    var openButton = document.getElementById("cart-open");
+    var closeButton = document.getElementById("cart-close");
+
+    if (openButton) openButton.addEventListener("click", openCart);
+    if (closeButton) closeButton.addEventListener("click", closeCart);
+
+    if (dialog) {
+      dialog.addEventListener("close", function () {
+        document.body.classList.remove("cart-is-open");
+      });
+      /* a tap on the dimmed page behind the panel */
+      dialog.addEventListener("click", function (event) {
+        if (event.target === dialog) closeCart();
+      });
+    }
+
+    document.addEventListener("click", function (event) {
+      var target = event.target;
+      if (!target || typeof target.closest !== "function") return;
+
+      var add = target.closest("[data-add]");
+      if (add) {
+        var addSlug = add.getAttribute("data-add");
+        setQuantity(addSlug, (cart[addSlug] || 0) + 1);
+        return;
+      }
+
+      var step = target.closest("[data-step]");
+      if (step) {
+        var stepSlug = step.getAttribute("data-slug");
+        var host = step.closest("[data-slug]");
+        if (!stepSlug && host) stepSlug = host.getAttribute("data-slug");
+        if (stepSlug) {
+          setQuantity(stepSlug, (cart[stepSlug] || 0) + parseInt(step.getAttribute("data-step"), 10));
+        }
+        return;
+      }
+
+      var remove = target.closest("[data-remove]");
+      if (remove) setQuantity(remove.getAttribute("data-remove"), 0);
+    });
+
+    /* links inside the panel (the empty-state "browse the range") close it */
+    if (dialog) {
+      dialog.addEventListener("click", function (event) {
+        var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
+        if (link) closeCart();
+      });
+    }
+
+    renderCart();
   }
 
   /* --------------------------------------------------------------------------
@@ -226,7 +481,9 @@
     if (year) year.textContent = String(new Date().getFullYear());
   }
 
+  initCart();
   renderProducts();
+  syncCards();
   initNav();
   initScrollEffects();
   initYear();
