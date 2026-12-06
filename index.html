@@ -379,13 +379,27 @@
 
     <div class="cart__foot" id="cart-foot" hidden>
       <p class="cart__total"><span>Total</span> <span id="cart-total"></span></p>
-      <a class="btn btn--primary btn--lg cart__send" id="cart-send" href="#products">
-        <svg class="icon" aria-hidden="true"><use href="#i-wa"></use></svg>
-        Send order on WhatsApp
-      </a>
-      <p class="cart__note">Pick up in Spintex, Accra — or ask us about getting it to you.</p>
+      <button class="btn btn--primary btn--lg cart__send" id="cart-submit" type="button">
+        Submit order
+      </button>
+      <p class="cart__note">You’ll confirm the picks first. Then we save the order as a PDF and open WhatsApp with the same list.</p>
     </div>
   </dialog>
+
+  <!-- ================= CONFIRM ================= -->
+  <dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
+    <h2 class="confirm__title" id="confirm-title">Are you sure about these picks?</h2>
+    <p class="confirm__lede">Check the jars and quantities one last time — this is exactly what we will receive.</p>
+    <ul class="confirm__list" id="confirm-list"></ul>
+    <p class="confirm__total"><span>Total</span> <span id="confirm-total"></span></p>
+    <p class="confirm__note" id="confirm-note"></p>
+    <div class="confirm__actions">
+      <button class="btn btn--outline" id="confirm-back" type="button">Go back and edit</button>
+      <button class="btn btn--primary" id="confirm-send" type="button">Yes, send my order</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="data/products.js" defer></script>
   <script src="js/main.js" defer></script>

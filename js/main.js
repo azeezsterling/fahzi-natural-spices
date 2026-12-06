@@ -267,6 +267,247 @@
     return message + "\n\nPlease confirm what\u2019s in stock.";
   }
 
+  function cartLines() {
+    return cartSlugs().map(function (slug) {
+      var product = productBySlug(slug);
+      return { product: product, qty: cart[slug], price: priceOf(product) };
+    });
+  }
+
+  function orderReference() {
+    var now = new Date();
+    function pad(value) { return value < 10 ? "0" + value : String(value); }
+    return "FZ-" + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) +
+      "-" + pad(now.getHours()) + pad(now.getMinutes());
+  }
+
+  /* --------------------------------------------------------------------------
+     Confirm, then hand over a PDF slip plus the same list in WhatsApp
+     -------------------------------------------------------------------------- */
+  function openConfirm() {
+    if (!cartCount()) return;
+
+    var dialog = document.getElementById("confirm");
+    var list = document.getElementById("confirm-list");
+    if (!dialog || !list) return;
+
+    list.innerHTML = cartLines().map(function (line) {
+      return "<li><span>" + line.qty + " \u00d7 " + escapeHtml(line.product.name) +
+        (line.product.size ? " <em>(" + escapeHtml(line.product.size) + ")</em>" : "") +
+        "</span><span>" + (line.price === null ? "Priced on the day" : money(line.price * line.qty)) +
+        "</span></li>";
+    }).join("");
+
+    var total = cartTotal();
+    var totalEl = document.getElementById("confirm-total");
+    if (totalEl) totalEl.textContent = total === null ? "Some items priced on the day" : money(total);
+
+    var note = document.getElementById("confirm-note");
+    if (note) {
+      note.textContent = "Sending saves an order PDF to your device and opens WhatsApp with the same list, " +
+        "addressed to Fahzi's Natural Spices.";
+    }
+
+    var cartDialog = document.getElementById("cart");
+    if (cartDialog && cartDialog.open) cartDialog.close();
+
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    document.body.classList.add("cart-is-open");
+
+    var back = document.getElementById("confirm-back");
+    if (back) back.focus();
+  }
+
+  function closeConfirm() {
+    var dialog = document.getElementById("confirm");
+    if (!dialog) return;
+    if (typeof dialog.close === "function" && dialog.open) dialog.close();
+    else dialog.removeAttribute("open");
+    document.body.classList.remove("cart-is-open");
+  }
+
+  /* PDF strings are Latin-1 only, so the cedi sign is written as GHS. */
+  function pdfText(value) {
+    return String(value)
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201c\u201d]/g, '"')
+      .replace(/[\u2013\u2014]/g, "-")
+      .replace(/\u00d7/g, "x")
+      .replace(/\u00b7/g, "-")
+      .replace(/\u2022/g, "-")
+      .replace(/\u20b5/g, "GHS ")
+      .replace(/[^\x20-\x7e]/g, "")
+      .replace(/\\/g, "\\\\")
+      .replace(/\(/g, "\\(")
+      .replace(/\)/g, "\\)");
+  }
+
+  function pdfWrap(value, maxChars) {
+    var words = String(value).split(/\s+/);
+    var lines = [];
+    var line = "";
+    words.forEach(function (word) {
+      var next = line ? line + " " + word : word;
+      if (next.length > maxChars && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function pdfMoney(value) {
+    return "GHS " + value.toFixed(2);
+  }
+
+  function orderPdfBlob(reference) {
+    var now = new Date();
+    var when = now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) +
+      ", " + now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    var total = cartTotal();
+    var body = [];
+
+    function text(x, y, size, bold, value) {
+      body.push("BT /" + (bold ? "F1" : "F2") + " " + size + " Tf " + x + " " + y +
+        " Td (" + pdfText(value) + ") Tj ET");
+    }
+    function rule(y) {
+      body.push("0.7 w 56 " + y + " m 539 " + y + " l S");
+    }
+
+    var y = 792;
+    text(56, y, 20, true, "FAHZI'S NATURAL SPICES");
+    y -= 17;
+    text(56, y, 10, false, "Homemade spices & pastes - Spintex, Accra - +233 535 883 926");
+    y -= 14;
+    rule(y);
+    y -= 30;
+    text(56, y, 14, true, "Order " + reference);
+    y -= 16;
+    text(56, y, 10, false, "Placed " + when);
+    y -= 28;
+
+    text(56, y, 9, true, "ITEM");
+    text(352, y, 9, true, "QTY");
+    text(392, y, 9, true, "PRICE");
+    text(462, y, 9, true, "LINE TOTAL");
+    y -= 8;
+    rule(y);
+    y -= 18;
+
+    cartLines().forEach(function (line) {
+      var label = line.product.name + (line.product.size ? " (" + line.product.size + ")" : "");
+      var wrapped = pdfWrap(label, 46);
+      text(56, y, 10, false, wrapped[0]);
+      text(352, y, 10, false, String(line.qty));
+      text(392, y, 10, false, line.price === null ? "-" : pdfMoney(line.price));
+      text(462, y, 10, false, line.price === null ? "on the day" : pdfMoney(line.price * line.qty));
+      y -= 15;
+      for (var i = 1; i < wrapped.length; i++) {
+        text(56, y, 10, false, wrapped[i]);
+        y -= 15;
+      }
+    });
+
+    y -= 6;
+    rule(y);
+    y -= 22;
+    text(352, y, 12, true, "TOTAL");
+    text(462, y, 12, true, total === null ? "on the day" : pdfMoney(total));
+    y -= 30;
+
+    if (total === null) {
+      text(56, y, 9, false, "Some items are priced on the day - please confirm the total with us.");
+      y -= 15;
+    }
+    text(56, y, 9, false, "Pick up in Spintex, Accra - or ask us about getting it to you.");
+    y -= 15;
+    text(56, y, 9, false, "WhatsApp +233 535 883 926 with any changes to this order.");
+
+    var content = body.join("\n");
+    var objects = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] " +
+        "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>",
+      "<< /Length " + (content.length + 1) + " >>\nstream\n" + content + "\nendstream",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ];
+
+    var pdf = "%PDF-1.4\n";
+    var offsets = [];
+    objects.forEach(function (object, index) {
+      offsets.push(pdf.length);
+      pdf += (index + 1) + " 0 obj\n" + object + "\nendobj\n";
+    });
+
+    var xref = pdf.length;
+    pdf += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+    offsets.forEach(function (offset) {
+      pdf += ("0000000000" + offset).slice(-10) + " 00000 n \n";
+    });
+    pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+
+    return new Blob([pdf], { type: "application/pdf" });
+  }
+
+  function downloadPdf(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  }
+
+  var toastTimer = null;
+  function showToast(message) {
+    var toast = document.getElementById("toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toast.hidden = true; }, 8000);
+  }
+
+  function submitOrder() {
+    if (!cartCount()) return;
+
+    var reference = orderReference();
+    downloadPdf(orderPdfBlob(reference), "fahzi-order-" + reference + ".pdf");
+
+    /* A real link keeps the page where it is, like the other WhatsApp buttons. */
+    var href = waLink(orderListMessage());
+    var link = document.createElement("a");
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    var jars = cartCount();
+    cart = {};
+    saveCart();
+    syncCards();
+    renderCart();
+    closeConfirm();
+
+    showToast("Order " + reference + " saved as a PDF and opened in WhatsApp with your " +
+      jars + (jars === 1 ? " jar." : " jars."));
+
+    var opener = document.getElementById("cart-open");
+    if (opener) opener.focus();
+  }
+
   function renderCart() {
     var lines = document.getElementById("cart-lines");
     if (!lines) return;
@@ -275,7 +516,6 @@
     var foot = document.getElementById("cart-foot");
     var badge = document.getElementById("cart-count");
     var openButton = document.getElementById("cart-open");
-    var send = document.getElementById("cart-send");
     var totalEl = document.getElementById("cart-total");
     var count = cartCount();
 
@@ -323,7 +563,6 @@
 
     var total = cartTotal();
     if (totalEl) totalEl.textContent = total === null ? "Some items priced on the day" : money(total);
-    if (send) send.href = waLink(orderListMessage());
   }
 
   function openCart() {
@@ -398,6 +637,32 @@
       dialog.addEventListener("click", function (event) {
         var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
         if (link) closeCart();
+      });
+    }
+
+    /* submit -> confirm -> PDF + WhatsApp */
+    var submit = document.getElementById("cart-submit");
+    if (submit) submit.addEventListener("click", openConfirm);
+
+    var confirmDialog = document.getElementById("confirm");
+    var backButton = document.getElementById("confirm-back");
+    var sendButton = document.getElementById("confirm-send");
+    if (backButton) {
+      backButton.addEventListener("click", function () {
+        closeConfirm();
+        openCart();
+      });
+    }
+    if (sendButton) sendButton.addEventListener("click", submitOrder);
+
+    if (confirmDialog) {
+      confirmDialog.addEventListener("close", function () {
+        if (!document.getElementById("cart").open) {
+          document.body.classList.remove("cart-is-open");
+        }
+      });
+      confirmDialog.addEventListener("click", function (event) {
+        if (event.target === confirmDialog) closeConfirm();
       });
     }
 
