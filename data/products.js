@@ -63,16 +63,6 @@ const PRODUCTS = [
     tone: "gold",
   },
   {
-    name: "Hausa Koko",
-    slug: "hausa-koko-spice",
-    size: "",
-    shortName: "Hausa Koko",
-    description: "The spice blend that gives Hausa koko its warm, peppery depth — spoon it into the pot.",
-    image: "",
-    price: "",
-    tone: "sand",
-  },
-  {
     name: "Tom Brown",
     slug: "tom-brown",
     size: "",
