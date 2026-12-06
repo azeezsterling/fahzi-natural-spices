@@ -1311,14 +1311,12 @@ body.cart-is-open { overflow: hidden; }
   font-size: 0.92rem;
 }
 .cart__empty a { color: var(--chilli); font-weight: 600; }
-.cart__empty[hidden] { display: none; }
 
 .cart__foot {
   padding: 14px 18px calc(16px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   background: var(--cream);
 }
-.cart__foot[hidden] { display: none; }
 .cart__total {
   display: flex;
   align-items: baseline;
@@ -1330,7 +1328,7 @@ body.cart-is-open { overflow: hidden; }
   font-weight: 600;
   color: var(--cocoa);
 }
-.cart__send { width: 100%; text-decoration: none; }
+.cart__submit { width: 100%; }
 .cart__note {
   margin: 10px 0 0;
   text-align: center;

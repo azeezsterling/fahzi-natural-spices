@@ -124,7 +124,7 @@
         '<div class="p-actions">',
         '<button class="p-add" type="button" data-add="' + escapeHtml(product.slug) + '"',
         ' aria-label="Add ' + name + ' to your order">Add to order</button>',
-        '<div class="qty" data-qty="' + escapeHtml(product.slug) + '" hidden>',
+        '<div class="qty" hidden>',
         '<button class="qty__btn" type="button" data-step="-1" data-slug="' + escapeHtml(product.slug) + '"',
         ' aria-label="One less ' + name + '">\u2212</button>',
         '<span class="qty__count">1</span>',
@@ -184,24 +184,19 @@
     return "GH\u20b5 " + value.toFixed(2);
   }
 
-  function cartSlugs() {
-    return Object.keys(cart);
-  }
-
   function cartCount() {
-    return cartSlugs().reduce(function (sum, slug) { return sum + cart[slug]; }, 0);
+    return Object.keys(cart).reduce(function (sum, slug) { return sum + cart[slug]; }, 0);
   }
 
   /* No total at all while one item is still priced on the day, rather than an
      amount the shop would have to correct. */
   function cartTotal() {
-    var slugs = cartSlugs();
-    if (!slugs.length) return null;
+    var lines = cartLines();
+    if (!lines.length) return null;
     var total = 0;
-    for (var i = 0; i < slugs.length; i++) {
-      var price = priceOf(productBySlug(slugs[i]));
-      if (price === null) return null;
-      total += price * cart[slugs[i]];
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].price === null) return null;
+      total += lines[i].price * lines[i].qty;
     }
     return total;
   }
@@ -237,12 +232,11 @@
 
   /* Card footer: "Add to order" until there is one, then a stepper. */
   function syncCards() {
-    var cards = document.querySelectorAll("#product-grid [data-slug]");
+    var cards = document.querySelectorAll("#product-grid .p-card");
     Array.prototype.forEach.call(cards, function (card) {
-      var slug = card.getAttribute("data-slug");
-      var qty = cart[slug] || 0;
+      var qty = cart[card.getAttribute("data-slug")] || 0;
       var add = card.querySelector("[data-add]");
-      var stepper = card.querySelector("[data-qty]");
+      var stepper = card.querySelector(".qty");
       var count = card.querySelector(".qty__count");
       if (add) add.hidden = qty > 0;
       if (stepper) stepper.hidden = qty === 0;
@@ -251,13 +245,10 @@
   }
 
   function orderListMessage() {
-    var lines = cartSlugs().map(function (slug) {
-      var product = productBySlug(slug);
-      var qty = cart[slug];
-      var price = priceOf(product);
-      var line = "\u2022 " + qty + " \u00d7 " + product.name +
-        (product.size ? " (" + product.size + ")" : "");
-      return price === null ? line : line + " \u2014 " + money(price * qty);
+    var lines = cartLines().map(function (line) {
+      var label = "\u2022 " + line.qty + " \u00d7 " + line.product.name +
+        (line.product.size ? " (" + line.product.size + ")" : "");
+      return line.price === null ? label : label + " \u2014 " + money(line.price * line.qty);
     });
     var total = cartTotal();
     var message = "Hello Fahzi\u2019s Natural Spices! I\u2019d like to order:\n\n" + lines.join("\n");
@@ -268,7 +259,7 @@
   }
 
   function cartLines() {
-    return cartSlugs().map(function (slug) {
+    return Object.keys(cart).map(function (slug) {
       var product = productBySlug(slug);
       return { product: product, qty: cart[slug], price: priceOf(product) };
     });
@@ -302,18 +293,8 @@
     var totalEl = document.getElementById("confirm-total");
     if (totalEl) totalEl.textContent = total === null ? "Some items priced on the day" : money(total);
 
-    var note = document.getElementById("confirm-note");
-    if (note) {
-      note.textContent = "Sending saves an order PDF to your device and opens WhatsApp with the same list, " +
-        "addressed to Fahzi's Natural Spices.";
-    }
-
-    var cartDialog = document.getElementById("cart");
-    if (cartDialog && cartDialog.open) cartDialog.close();
-
-    if (typeof dialog.showModal === "function") dialog.showModal();
-    else dialog.setAttribute("open", "");
-    document.body.classList.add("cart-is-open");
+    dialog.showModal();
+    lockPage();
 
     var back = document.getElementById("confirm-back");
     if (back) back.focus();
@@ -321,10 +302,12 @@
 
   function closeConfirm() {
     var dialog = document.getElementById("confirm");
-    if (!dialog) return;
-    if (typeof dialog.close === "function" && dialog.open) dialog.close();
-    else dialog.removeAttribute("open");
-    document.body.classList.remove("cart-is-open");
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  /* Whatever dialog is on top, the page behind it should not scroll. */
+  function lockPage() {
+    document.body.classList.toggle("cart-is-open", !!document.querySelector("dialog[open]"));
   }
 
   /* PDF strings are Latin-1 only, so the cedi sign is written as GHS. */
@@ -333,31 +316,11 @@
       .replace(/[\u2018\u2019]/g, "'")
       .replace(/[\u201c\u201d]/g, '"')
       .replace(/[\u2013\u2014]/g, "-")
-      .replace(/\u00d7/g, "x")
-      .replace(/\u00b7/g, "-")
-      .replace(/\u2022/g, "-")
-      .replace(/\u20b5/g, "GHS ")
+      .replace(/\u2026/g, "...")
       .replace(/[^\x20-\x7e]/g, "")
       .replace(/\\/g, "\\\\")
       .replace(/\(/g, "\\(")
       .replace(/\)/g, "\\)");
-  }
-
-  function pdfWrap(value, maxChars) {
-    var words = String(value).split(/\s+/);
-    var lines = [];
-    var line = "";
-    words.forEach(function (word) {
-      var next = line ? line + " " + word : word;
-      if (next.length > maxChars && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = next;
-      }
-    });
-    if (line) lines.push(line);
-    return lines;
   }
 
   function pdfMoney(value) {
@@ -401,7 +364,7 @@
 
     cartLines().forEach(function (line) {
       var label = line.product.name + (line.product.size ? " (" + line.product.size + ")" : "");
-      var wrapped = pdfWrap(label, 46);
+      var wrapped = wrapLabel(label, 46, 3);
       text(56, y, 10, false, wrapped[0]);
       text(352, y, 10, false, String(line.qty));
       text(392, y, 10, false, line.price === null ? "-" : pdfMoney(line.price));
@@ -500,6 +463,7 @@
     syncCards();
     renderCart();
     closeConfirm();
+    closeCart();
 
     showToast("Order " + reference + " saved as a PDF and opened in WhatsApp with your " +
       jars + (jars === 1 ? " jar." : " jars."));
@@ -529,7 +493,7 @@
         : "Your order (empty)");
     }
 
-    lines.innerHTML = cartSlugs().map(function (slug) {
+    lines.innerHTML = Object.keys(cart).map(function (slug) {
       var product = productBySlug(slug);
       var price = priceOf(product);
       var name = escapeHtml(product.name);
@@ -568,22 +532,15 @@
   function openCart() {
     var dialog = document.getElementById("cart");
     if (!dialog) return;
-    if (typeof dialog.showModal === "function") {
-      if (!dialog.open) dialog.showModal();
-    } else {
-      dialog.setAttribute("open", "");
-    }
-    document.body.classList.add("cart-is-open");
+    if (!dialog.open) dialog.showModal();
+    lockPage();
     var close = document.getElementById("cart-close");
     if (close) close.focus();
   }
 
   function closeCart() {
     var dialog = document.getElementById("cart");
-    if (!dialog) return;
-    if (typeof dialog.close === "function" && dialog.open) dialog.close();
-    else dialog.removeAttribute("open");
-    document.body.classList.remove("cart-is-open");
+    if (dialog && dialog.open) dialog.close();
   }
 
   function initCart() {
@@ -597,9 +554,7 @@
     if (closeButton) closeButton.addEventListener("click", closeCart);
 
     if (dialog) {
-      dialog.addEventListener("close", function () {
-        document.body.classList.remove("cart-is-open");
-      });
+      dialog.addEventListener("close", lockPage);
       /* a tap on the dimmed page behind the panel */
       dialog.addEventListener("click", function (event) {
         if (event.target === dialog) closeCart();
@@ -609,6 +564,12 @@
     document.addEventListener("click", function (event) {
       var target = event.target;
       if (!target || typeof target.closest !== "function") return;
+
+      /* the empty state's "browse the range" link */
+      if (target.closest('#cart a[href^="#"]')) {
+        closeCart();
+        return;
+      }
 
       var add = target.closest("[data-add]");
       if (add) {
@@ -620,25 +581,13 @@
       var step = target.closest("[data-step]");
       if (step) {
         var stepSlug = step.getAttribute("data-slug");
-        var host = step.closest("[data-slug]");
-        if (!stepSlug && host) stepSlug = host.getAttribute("data-slug");
-        if (stepSlug) {
-          setQuantity(stepSlug, (cart[stepSlug] || 0) + parseInt(step.getAttribute("data-step"), 10));
-        }
+        setQuantity(stepSlug, (cart[stepSlug] || 0) + parseInt(step.getAttribute("data-step"), 10));
         return;
       }
 
       var remove = target.closest("[data-remove]");
       if (remove) setQuantity(remove.getAttribute("data-remove"), 0);
     });
-
-    /* links inside the panel (the empty-state "browse the range") close it */
-    if (dialog) {
-      dialog.addEventListener("click", function (event) {
-        var link = event.target.closest ? event.target.closest('a[href^="#"]') : null;
-        if (link) closeCart();
-      });
-    }
 
     /* submit -> confirm -> PDF + WhatsApp */
     var submit = document.getElementById("cart-submit");
@@ -647,20 +596,11 @@
     var confirmDialog = document.getElementById("confirm");
     var backButton = document.getElementById("confirm-back");
     var sendButton = document.getElementById("confirm-send");
-    if (backButton) {
-      backButton.addEventListener("click", function () {
-        closeConfirm();
-        openCart();
-      });
-    }
+    if (backButton) backButton.addEventListener("click", closeConfirm);
     if (sendButton) sendButton.addEventListener("click", submitOrder);
 
     if (confirmDialog) {
-      confirmDialog.addEventListener("close", function () {
-        if (!document.getElementById("cart").open) {
-          document.body.classList.remove("cart-is-open");
-        }
-      });
+      confirmDialog.addEventListener("close", lockPage);
       confirmDialog.addEventListener("click", function (event) {
         if (event.target === confirmDialog) closeConfirm();
       });
