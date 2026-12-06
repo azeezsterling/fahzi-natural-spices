@@ -18,3 +18,4 @@ desktop.ini
 
 # Local tooling
 node_modules/
+.venv/

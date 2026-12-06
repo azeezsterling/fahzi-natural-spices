@@ -24,7 +24,7 @@ js/main.js            renders the product grid + mobile menu + scroll animations
 data/products.js      ← all product data lives here
 assets/flyer.jpg      the flyer / range shot
 assets/hero-spices.jpg  hero background
-assets/products/      put real product photos here (create the folder when needed)
+assets/products/      real product photos, one per product
 ```
 
 ## Edit products, photos and prices
@@ -40,6 +40,8 @@ Everything product-related is in **`data/products.js`**.
   shortName: "Hausa Koko Paste",
   description: "A smooth, ready-to-cook millet paste…",
   image: "",
+  imageAlt: "",   // describe what the photo actually shows
+  size: "150 g",  // as printed on the label; "" shows nothing
   price: "",
   tone: "gold",
 }
@@ -55,6 +57,8 @@ image: "assets/products/hausa-koko-paste.jpg",
 ```
 
 The illustrated jar is replaced automatically. Every product without a photo keeps the drawn jar.
+
+The nine real packshots in `assets/products/` were cropped to a square and saved at 1000 px / about 60–180 KB each. Give `imageAlt` a sentence describing the actual jar, so the card still makes sense with images off.
 
 **Add a price**
 

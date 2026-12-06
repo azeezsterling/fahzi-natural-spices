@@ -100,7 +100,7 @@
     grid.innerHTML = PRODUCTS.map(function (product, index) {
       var name = escapeHtml(product.name);
       var media = product.image
-        ? '<img src="' + escapeHtml(product.image) + '" alt="' + name + '" width="300" height="300" loading="lazy" decoding="async">'
+        ? '<img src="' + escapeHtml(product.image) + '" alt="' + escapeHtml(product.imageAlt || product.name) + '" width="600" height="600" loading="lazy" decoding="async">'
         : jarSVG(product);
 
       return [
@@ -113,6 +113,7 @@
         '<div class="p-body">',
         product.badge ? '<p class="p-badge">' + escapeHtml(product.badge) + "</p>" : "",
         "<h3>" + name + "</h3>",
+        product.size ? '<p class="p-size">' + escapeHtml(product.size) + "</p>" : "",
         '<p class="p-desc">' + escapeHtml(product.description) + "</p>",
         '<p class="p-foot">',
         '<span class="p-cta">Order on WhatsApp</span>',
