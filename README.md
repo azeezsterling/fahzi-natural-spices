@@ -42,7 +42,7 @@ Everything product-related is in **`data/products.js`**.
   image: "",
   imageAlt: "",   // describe what the photo actually shows
   size: "150 g",  // as printed on the label; "" shows nothing
-  price: "",
+  price: "GH₵ 30.00",
   tone: "gold",
 }
 ```
@@ -58,7 +58,7 @@ image: "assets/products/hausa-koko-paste.jpg",
 
 The illustrated jar is replaced automatically. Every product without a photo keeps the drawn jar.
 
-The nine real packshots in `assets/products/` were cropped to a square and saved at 1000 px / about 60–180 KB each. Give `imageAlt` a sentence describing the actual jar, so the card still makes sense with images off.
+The ten real packshots in `assets/products/` were cropped to a square and saved at 1000 px / about 60–180 KB each. Give `imageAlt` a sentence describing the actual jar, so the card still makes sense with images off.
 
 **Add a price**
 
@@ -68,7 +68,7 @@ Set `price` on the product, written exactly as you want it displayed:
 price: "GH₵ 25.00",
 ```
 
-Leave `price: ""` to show no price (that is how it ships).
+Leave `price: ""` to show no price for that product (Herring Powder, Cinnamon Powder and the four not yet photographed are blank).
 
 **Change the WhatsApp number** — it is set once, at the top of `data/products.js`:
 

@@ -16,8 +16,11 @@
     return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message);
   }
 
-  function orderMessage(productName) {
-    return "Hello Fahzi\u2019s Natural Spices! I\u2019d like to order " + productName + ".";
+  /* The size goes into the message too, so two jars of the same paste
+     (the 1 litre and the 2 litre) can never be mixed up. */
+  function orderMessage(product) {
+    var name = product.name + (product.size ? " (" + product.size + ")" : "");
+    return "Hello Fahzi\u2019s Natural Spices! I\u2019d like to order " + name + ".";
   }
 
   function escapeHtml(value) {
@@ -106,19 +109,23 @@
       return [
         '<a class="p-card' + (product.featured ? " p-card--featured" : "") + ' reveal"',
         ' style="--d:' + Math.min(index, 8) * 45 + 'ms"',
-        ' href="' + waLink(orderMessage(product.name)) + '"',
+        ' href="' + waLink(orderMessage(product)) + '"',
         ' target="_blank" rel="noopener"',
         ' aria-label="Order ' + name + ' on WhatsApp (opens in a new tab)">',
         '<div class="p-media" data-tone="' + escapeHtml(product.tone || "gold") + '">' + media + "</div>",
         '<div class="p-body">',
         product.badge ? '<p class="p-badge">' + escapeHtml(product.badge) + "</p>" : "",
         "<h3>" + name + "</h3>",
-        product.size ? '<p class="p-size">' + escapeHtml(product.size) + "</p>" : "",
+        (product.size || product.price)
+          ? '<p class="p-meta">' +
+            (product.size ? '<span class="p-size">' + escapeHtml(product.size) + "</span>" : "") +
+            (product.price ? '<span class="p-price">' + escapeHtml(product.price) + "</span>" : "") +
+            "</p>"
+          : "",
         '<p class="p-desc">' + escapeHtml(product.description) + "</p>",
         '<p class="p-foot">',
         '<span class="p-cta">Order on WhatsApp</span>',
         '<svg class="icon p-arrow" aria-hidden="true"><use href="#i-arrow"></use></svg>',
-        product.price ? '<span class="p-price">' + escapeHtml(product.price) + "</span>" : "",
         "</p>",
         "</div>",
         "</a>",

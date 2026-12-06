@@ -469,7 +469,14 @@ h2 {
 .p-media[data-tone="sand"] { --jar: #e4cda4; --content: #d3b688; --lid: #b99a63; }
 
 .p-media .jar { width: auto; height: 100%; max-height: 100%; }
-.p-media img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; }
+.p-media img {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  object-fit: cover;
+  border-radius: 9px;
+}
 
 .p-body { min-width: 0; }
 
@@ -496,8 +503,15 @@ h2 {
   color: var(--cocoa);
 }
 
-.p-size {
+.p-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
   margin: 0 0 6px;
+}
+.p-size {
+  margin: 0;
   color: var(--gold-deep);
   font-size: 0.74rem;
   font-weight: 600;
@@ -534,7 +548,11 @@ h2 {
 .p-price {
   margin-left: auto;
   color: var(--cocoa);
+  font-family: var(--font-display);
+  font-size: 1rem;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* Closing "let us help you choose" card */
@@ -929,10 +947,13 @@ h2 {
   .p-card {
     grid-template-columns: 1fr;
     align-items: stretch;
+    align-content: start;
     gap: 0;
     padding: 14px;
   }
-  .p-media { aspect-ratio: 1; }
+  /* Not stretched, so the square aspect-ratio actually holds the height and
+     every tile in a row is the same size whatever the photo's own shape. */
+  .p-card:not(.p-card--featured) .p-media { aspect-ratio: 1; align-self: start; }
   .p-media .jar { height: 100%; }
   .p-body { padding: 14px 4px 4px; }
   .p-card h3 { font-size: 1.22rem; }
@@ -959,6 +980,9 @@ h2 {
   }
   .p-card--featured h3 { font-size: clamp(1.6rem, 3vw, 2.05rem); }
   .p-card--featured .p-desc { font-size: 0.95rem; max-width: 46ch; }
+  .p-card--featured .p-price { font-size: 1.2rem; }
+  .p-card--featured .p-meta { justify-content: flex-start; gap: 18px; }
+  .p-card--featured .p-price { margin-left: 0; }
 
   .about__grid { grid-template-columns: 1.35fr 0.9fr; }
 

@@ -14,7 +14,7 @@
                   Leave it as "" to use the built-in jar illustration.
      size         Optional jar weight/size as printed on the label, e.g. "150 g".
                   Leave as "" to show nothing.
-     price        Optional. Leave as "" to hide prices (that is how it ships).
+     price        Optional. Leave as "" to hide the price for that product.
                   Once you have prices, write them exactly as you want them seen,
                   for example: price: "GH₵ 25.00",
      tone         Jar label colour: "gold", "ember", "cocoa", "olive" or "sand".
@@ -46,10 +46,21 @@ const PRODUCTS = [
     description: "A smooth, ready-to-cook millet paste for the classic spiced porridge. Our flagship, in the large jars.",
     image: "assets/products/hausa-koko-paste.jpg",
     imageAlt: "A 2-litre jar of Fahzi’s Hausa Koko Paste, with a yellow label showing a bowl of the millet porridge.",
-    price: "", // e.g. "GH₵ 25.00"
+    price: "GH₵ 80.00",
     tone: "gold",
     featured: true,
     badge: "The flagship",
+  },
+  {
+    name: "Hausa Koko Paste",
+    slug: "hausa-koko-paste-1l",
+    size: "1 Litre",
+    shortName: "Hausa Koko Paste",
+    description: "The same millet paste in a smaller jar — a few breakfasts’ worth, easy to finish while it is fresh.",
+    image: "assets/products/hausa-koko-paste-1l.jpg",
+    imageAlt: "A 1-litre jar of Fahzi’s Hausa Koko Paste with a yellow label and a yellow seal across the lid.",
+    price: "GH₵ 40.00",
+    tone: "gold",
   },
   {
     name: "Hausa Koko",
@@ -89,7 +100,7 @@ const PRODUCTS = [
     description: "One dependable blend for stews, rice, soups and everyday cooking.",
     image: "assets/products/all-purpose-spices.jpg",
     imageAlt: "A jar of Fahzi’s All Purpose Spices with a black label, on a cream background.",
-    price: "",
+    price: "GH₵ 30.00",
     tone: "gold",
   },
   {
@@ -100,7 +111,7 @@ const PRODUCTS = [
     description: "A warm, peppery blend for suya and grilled kebabs — rub it on and let it sit before the fire.",
     image: "assets/products/kebab-spices.jpg",
     imageAlt: "A jar of Fahzi’s Kebab Spices with a white label and dark red lettering.",
-    price: "",
+    price: "GH₵ 60.00",
     tone: "ember",
   },
   {
@@ -111,7 +122,7 @@ const PRODUCTS = [
     description: "Ground dried shrimp for a deep, savoury base in soups, stews and sauces.",
     image: "assets/products/shrimp-powder.jpg",
     imageAlt: "A 150 g jar of Fahzi’s Shrimp Powder with an orange label showing dried shrimp and a bowl of the ground powder.",
-    price: "",
+    price: "GH₵ 50.00",
     tone: "ember",
   },
   {
@@ -154,7 +165,7 @@ const PRODUCTS = [
     description: "Bright, earthy turmeric to colour and season your cooking.",
     image: "assets/products/turmeric-powder.jpg",
     imageAlt: "A 150 g jar of Fahzi’s Turmeric Powder with a brown label showing fresh turmeric root and a bowl of the bright yellow powder.",
-    price: "",
+    price: "GH₵ 20.00",
     tone: "gold",
   },
   {
@@ -165,7 +176,7 @@ const PRODUCTS = [
     description: "Fresh ginger blended smooth — ready for marinades, drinks and stews.",
     image: "assets/products/ginger-paste.jpg",
     imageAlt: "A 150 g jar of Fahzi’s Ginger Paste with a brown label showing fresh ginger root and a small bowl of the paste.",
-    price: "",
+    price: "GH₵ 30.00",
     tone: "sand",
   },
   {
@@ -176,7 +187,7 @@ const PRODUCTS = [
     description: "Smooth, fresh garlic paste. No peeling, no pounding.",
     image: "assets/products/garlic-paste.jpg",
     imageAlt: "A 150 g jar of Fahzi’s Garlic Paste with a brown label showing fresh garlic bulbs and a small bowl of the paste.",
-    price: "",
+    price: "GH₵ 20.00",
     tone: "olive",
   },
 ];
